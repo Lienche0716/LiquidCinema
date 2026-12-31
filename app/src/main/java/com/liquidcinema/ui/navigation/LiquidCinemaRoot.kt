@@ -1,5 +1,7 @@
 package com.liquidcinema.ui.navigation
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
@@ -34,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -64,6 +68,8 @@ import com.liquidcinema.ui.feature.search.SearchScreen
 import com.liquidcinema.ui.feature.sources.QrScannerScreen
 import com.liquidcinema.ui.feature.sources.SourcesScreen
 import com.liquidcinema.ui.feature.sources.SourcesViewModel
+import com.liquidcinema.ui.feature.update.AppUpdateViewModel
+import com.liquidcinema.ui.feature.update.LiquidUpdateDialog
 import com.liquidcinema.ui.theme.LocalLiquidPalette
 
 private data class TopTabSpec(
@@ -87,12 +93,20 @@ fun LiquidCinemaRoot(
     clipboardText: String?
 ) {
     val palette = LocalLiquidPalette.current
+    val context = LocalContext.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
 
     val sourcesViewModel: SourcesViewModel = hiltViewModel()
     val sourcesUiState by sourcesViewModel.uiState.collectAsStateWithLifecycle()
+
+    val updateViewModel: AppUpdateViewModel = hiltViewModel()
+    val updateUiState by updateViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        updateViewModel.checkOnStartup()
+    }
 
     LaunchedEffect(clipboardText) {
         if (!clipboardText.isNullOrBlank()) {
@@ -310,7 +324,10 @@ fun LiquidCinemaRoot(
                     }
 
                     composable<SettingsRoute> {
-                        SettingsScreen(onBack = { navController.popBackStack() })
+                        SettingsScreen(
+                            onBack = { navController.popBackStack() },
+                            updateViewModel = updateViewModel
+                        )
                     }
 
                     composable<GlassDemoRoute> {
@@ -388,6 +405,7 @@ fun LiquidCinemaRoot(
                         tabs.forEach { tab ->
                             val selected = selectedTabIndex == tab.index
                             val tint = if (selected) palette.accentPrimary else palette.textSecondary
+                            val railView = LocalView.current
                             Column(
                                 modifier = Modifier
                                     .clip(RoundedRectangle(18.dp))
@@ -395,7 +413,15 @@ fun LiquidCinemaRoot(
                                         if (selected) palette.accentPrimary.copy(alpha = 0.18f)
                                         else palette.canvasBase.copy(alpha = 0f)
                                     )
-                                    .clickable { navigateToTab(tab.index) }
+                                    .clickable {
+                                        val feedback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                            HapticFeedbackConstants.SEGMENT_TICK
+                                        } else {
+                                            HapticFeedbackConstants.KEYBOARD_TAP
+                                        }
+                                        railView.performHapticFeedback(feedback)
+                                        navigateToTab(tab.index)
+                                    }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -484,6 +510,21 @@ fun LiquidCinemaRoot(
                             .padding(horizontal = 4.dp, vertical = 6.dp)
                     )
                 }
+            }
+
+            // Global Liquid Glass GitHub Release update dialog
+            if (updateUiState.showDialog && updateUiState.availableUpdate != null) {
+                LiquidUpdateDialog(
+                    state = updateUiState,
+                    backdrop = tabBackdrop,
+                    onStartDownload = { updateViewModel.startDownload(context) },
+                    onCancelDownload = updateViewModel::cancelDownload,
+                    onInstallApk = { updateViewModel.installDownloadedApk(context) },
+                    onOpenInstallPermission = { updateViewModel.openInstallPermissionSettings(context) },
+                    onOpenInBrowser = { updateViewModel.openReleaseInBrowser(context) },
+                    onDismiss = updateViewModel::dismissDialog,
+                    onIgnoreVersion = updateViewModel::ignoreThisVersion
+                )
             }
         }
     }

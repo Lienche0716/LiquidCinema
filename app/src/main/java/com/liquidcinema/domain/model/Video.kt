@@ -104,5 +104,6 @@ data class AppSettings(
     val defaultPlaybackSpeed: Float = 1.0f,
     val autoFailoverEnabled: Boolean = true,
     val tmdbApiKey: String = "",
-    val dismissedClipboardHash: String = ""
+    val dismissedClipboardHash: String = "",
+    val ignoredUpdateTag: String = ""
 )

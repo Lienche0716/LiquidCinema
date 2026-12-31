@@ -18,7 +18,8 @@
   - **API 31–32（Android 12）**：RenderEffect 实时背景模糊 + 镜面高光。
   - **API 26–30（Android 8–11）**：高质感半透明深色磨砂 + 渐变高光描边。
   - **无障碍与省电**：自动遵循系统「移除动画 / 高对比度 / 省电模式」，并支持设置页一键开启「强制高对比不透明降级」。
-- **全形态适配**：Edge-to-Edge 全屏、刘海屏（`displayCutoutPadding`）、横竖屏切换，以及手机（底部 `LiquidBottomTabs` + 2 列）与平板/折叠屏（左侧悬浮玻璃 `NavigationRail` + 3–5 列）自适应布局。
+- **全形态适配**：Edge-to-Edge 全屏、刘海屏（`displayCutoutPadding`）、横竖屏切换，以及手机（底部 `LiquidBottomTabs` + 触觉震动反馈 + 2 列）与平板/折叠屏（左侧悬浮玻璃 `NavigationRail` + 3–5 列）自适应布局。
+- **GitHub Release 应用内更新检测**：启动后延迟静默检查 GitHub 最新 Release（不阻塞冷启动），亦可在「设置 → 关于与版本更新」手动触发检查；检测到新版本时弹出液态玻璃更新提示，支持应用内流式下载 APK（含进度条与 Android 8+ 安装权限引导）、浏览器直达或忽略该版本。
 
 ### 2. 片源导入与采集站协议
 - **四种导入方式**：粘贴配置 URL / JSON 原文、添加单条苹果 CMS API、CameraX + ZXing 离线扫码、启动/聚焦自动检测剪贴板配置链接。

@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,18 +48,22 @@ import com.liquidcinema.ui.components.DynamicCinemaBackground
 import com.liquidcinema.ui.components.glass.ProgressiveBlurEdge
 import com.liquidcinema.ui.components.glass.ProgressiveEdgeBlur
 import com.liquidcinema.ui.components.glass.liquidGlassSurface
+import com.liquidcinema.ui.feature.update.AppUpdateViewModel
 import com.liquidcinema.ui.theme.LocalLiquidGlassPolicy
 import com.liquidcinema.ui.theme.LocalLiquidPalette
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel()
+    viewModel: ProfileViewModel = hiltViewModel(),
+    updateViewModel: AppUpdateViewModel = hiltViewModel()
 ) {
     val palette = LocalLiquidPalette.current
     val policy = LocalLiquidGlassPolicy.current
+    val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val toast by viewModel.toastMessage.collectAsStateWithLifecycle()
+    val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
 
     var tmdbInput by remember(settings.tmdbApiKey) { mutableStateOf(settings.tmdbApiKey) }
 
@@ -250,13 +258,89 @@ fun SettingsScreen(
                     }
                 }
 
-                // 4. About
+                // 4. About & GitHub Release Update Checker
                 item(key = "about") {
-                    SettingsGroupCard("关于液态影院 / LiquidCinema") {
+                    SettingsGroupCard("关于与版本更新") {
                         Text(
-                            text = "版本 ${BuildConfig.VERSION_NAME} · 纯净本地影视聚合播放器",
+                            text = "液态影院 / LiquidCinema v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.titleSmall,
                             color = palette.textPrimary
+                        )
+                        updateState.statusMessage?.let { statusMsg ->
+                            Text(
+                                text = statusMsg,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (updateState.availableUpdate != null) palette.accentPrimary else palette.textSecondary
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(Capsule())
+                                    .background(palette.accentPrimary)
+                                    .clickable(enabled = !updateState.isChecking) {
+                                        if (updateState.availableUpdate != null) {
+                                            updateViewModel.openUpdateDialogIfAvailable()
+                                        } else {
+                                            updateViewModel.checkManually()
+                                        }
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (updateState.isChecking) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        strokeWidth = 2.dp,
+                                        color = palette.accentOnColor
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SystemUpdate,
+                                        contentDescription = null,
+                                        tint = palette.accentOnColor,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = when {
+                                        updateState.isChecking -> "检查中…"
+                                        updateState.availableUpdate != null -> "立即更新 ${updateState.availableUpdate?.tagName}"
+                                        else -> "检查新版本"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = palette.accentOnColor
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .clip(Capsule())
+                                    .background(palette.canvasElevated)
+                                    .border(0.75.dp, palette.glassBorderSubtle, Capsule())
+                                    .clickable { updateViewModel.openReleaseInBrowser(context) }
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.OpenInBrowser,
+                                    contentDescription = null,
+                                    tint = palette.textPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "GitHub Releases",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = palette.textPrimary
+                                )
+                            }
+                        }
+                        Text(
+                            text = "启动时自动静默检查 GitHub 最新 Release，发现新版本时弹出液态玻璃更新提示，支持应用内直链下载安装或浏览器查看。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary
                         )
                         Text(
                             text = "本应用不内置、不硬编码任何第三方影视站点地址，所有片源均由用户自行导入；播放器仅解析直链（HLS m3u8 / MP4），不进行任何 DRM 破解。",

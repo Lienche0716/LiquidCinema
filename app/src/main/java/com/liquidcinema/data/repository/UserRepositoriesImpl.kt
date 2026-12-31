@@ -31,6 +31,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setAutoFailoverEnabled(enabled: Boolean) = dataStore.setAutoFailoverEnabled(enabled)
     override suspend fun setTmdbApiKey(apiKey: String) = dataStore.setTmdbApiKey(apiKey)
     override suspend fun setDismissedClipboardHash(hash: String) = dataStore.setDismissedClipboardHash(hash)
+    override suspend fun setIgnoredUpdateTag(tag: String) = dataStore.setIgnoredUpdateTag(tag)
 }
 
 @Singleton

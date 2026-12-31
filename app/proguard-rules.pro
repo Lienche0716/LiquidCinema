@@ -19,6 +19,7 @@
 }
 -keep class com.liquidcinema.ui.navigation.** { *; }
 -keep class com.liquidcinema.data.local.cache.** { *; }
+-keep class com.liquidcinema.data.remote.**Dto { *; }
 
 # Retrofit / OkHttp / Coroutines
 -dontwarn retrofit2.**

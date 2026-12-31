@@ -16,6 +16,7 @@ interface SettingsRepository {
     suspend fun setAutoFailoverEnabled(enabled: Boolean)
     suspend fun setTmdbApiKey(apiKey: String)
     suspend fun setDismissedClipboardHash(hash: String)
+    suspend fun setIgnoredUpdateTag(tag: String)
 }
 
 interface UserLibraryRepository {

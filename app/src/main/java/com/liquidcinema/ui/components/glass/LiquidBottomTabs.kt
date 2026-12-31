@@ -1,5 +1,7 @@
 package com.liquidcinema.ui.components.glass
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -59,7 +62,6 @@ import com.kyant.shapes.Capsule
 import com.liquidcinema.ui.theme.LocalLiquidGlassPolicy
 import com.liquidcinema.ui.theme.LocalLiquidPalette
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -73,6 +75,7 @@ fun RowScope.LiquidBottomTab(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scale = LocalLiquidBottomTabScale.current
+    val view = LocalView.current
     Column(
         modifier = modifier
             .clip(Capsule())
@@ -80,7 +83,15 @@ fun RowScope.LiquidBottomTab(
                 interactionSource = null,
                 indication = null,
                 role = Role.Tab,
-                onClick = onClick
+                onClick = {
+                    val feedback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        HapticFeedbackConstants.SEGMENT_TICK
+                    } else {
+                        HapticFeedbackConstants.KEYBOARD_TAP
+                    }
+                    view.performHapticFeedback(feedback)
+                    onClick()
+                }
             )
             .fillMaxHeight()
             .weight(1f)
@@ -138,10 +149,14 @@ fun LiquidBottomTabs(
         }
 
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+        val view = LocalView.current
         val animationScope = rememberCoroutineScope()
         val latestSelectedTabIndex by androidx.compose.runtime.rememberUpdatedState(selectedTabIndex)
         val latestOnTabSelected by androidx.compose.runtime.rememberUpdatedState(onTabSelected)
         var currentIndex by remember {
+            mutableIntStateOf(selectedTabIndex())
+        }
+        var lastDragHapticIndex by remember {
             mutableIntStateOf(selectedTabIndex())
         }
 
@@ -154,10 +169,22 @@ fun LiquidBottomTabs(
                 initialScale = 1f,
                 pressedScale = 72f / 56f,
                 animationsEnabled = policy.animationsEnabled,
-                onDragStarted = {},
+                onDragStarted = {
+                    lastDragHapticIndex = currentIndex
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                },
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
+                    if (targetIndex != lastDragHapticIndex) {
+                        val tick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            HapticFeedbackConstants.SEGMENT_TICK
+                        } else {
+                            HapticFeedbackConstants.CLOCK_TICK
+                        }
+                        view.performHapticFeedback(tick)
+                    }
                     currentIndex = targetIndex
+                    lastDragHapticIndex = targetIndex
                     animateToValue(targetIndex.toFloat())
                     latestOnTabSelected(targetIndex)
                     animationScope.launch {
@@ -165,10 +192,19 @@ fun LiquidBottomTabs(
                     }
                 },
                 onDrag = { _, dragAmount ->
-                    updateValue(
-                        (targetValue + dragAmount.x / tabWidth * if (isLtr) 1f else -1f)
-                            .fastCoerceIn(0f, (tabsCount - 1).toFloat())
-                    )
+                    val nextValue = (targetValue + dragAmount.x / tabWidth * if (isLtr) 1f else -1f)
+                        .fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                    updateValue(nextValue)
+                    val hoveredIndex = nextValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
+                    if (hoveredIndex != lastDragHapticIndex) {
+                        lastDragHapticIndex = hoveredIndex
+                        val tick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                        } else {
+                            HapticFeedbackConstants.CLOCK_TICK
+                        }
+                        view.performHapticFeedback(tick)
+                    }
                     if (policy.animationsEnabled) {
                         animationScope.launch {
                             offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)

@@ -34,6 +34,7 @@ class SettingsDataStore @Inject constructor(
         val AUTO_FAILOVER = booleanPreferencesKey("auto_failover")
         val TMDB_API_KEY = stringPreferencesKey("tmdb_api_key")
         val DISMISSED_CLIPBOARD_HASH = stringPreferencesKey("dismissed_clipboard_hash")
+        val IGNORED_UPDATE_TAG = stringPreferencesKey("ignored_update_tag")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -46,7 +47,8 @@ class SettingsDataStore @Inject constructor(
             defaultPlaybackSpeed = prefs[Keys.DEFAULT_PLAYBACK_SPEED] ?: 1.0f,
             autoFailoverEnabled = prefs[Keys.AUTO_FAILOVER] ?: true,
             tmdbApiKey = prefs[Keys.TMDB_API_KEY].orEmpty(),
-            dismissedClipboardHash = prefs[Keys.DISMISSED_CLIPBOARD_HASH].orEmpty()
+            dismissedClipboardHash = prefs[Keys.DISMISSED_CLIPBOARD_HASH].orEmpty(),
+            ignoredUpdateTag = prefs[Keys.IGNORED_UPDATE_TAG].orEmpty()
         )
     }
 
@@ -78,5 +80,9 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setDismissedClipboardHash(hash: String) {
         context.settingsDataStore.edit { it[Keys.DISMISSED_CLIPBOARD_HASH] = hash }
+    }
+
+    suspend fun setIgnoredUpdateTag(tag: String) {
+        context.settingsDataStore.edit { it[Keys.IGNORED_UPDATE_TAG] = tag.trim() }
     }
 }
